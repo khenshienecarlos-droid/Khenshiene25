@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Derivative Visualizer · MATH2A Calculus</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+/* ══════════════════════════════════════════════
+   ROOT VARIABLES
+══════════════════════════════════════════════ */
+:root {
+  --bg:        #04040f;
+  --bg2:       #080818;
+  --panel:     rgba(8,8,28,0.92);
+  --border:    rgba(138,92,246,0.28);
+  --border2:   rgba(6,182,212,0.2);
+  --accent1:   #8b5cf6;
+  --accent2:   #06b6d4;
+  --accent3:   #f472b6;
+  --accent4:   #f59e0b;
+  --green:     #4ade80;
+  --red:       #f87171;
+  --text:      #ddd6fe;
+  --text2:     #a78bfa;
+  --muted:     #6d5fa0;
+  --glow1:     rgba(139,92,246,0.55);
+  --glow2:     rgba(6,182,212,0.55);
+  --glow3:     rgba(244,114,182,0.45);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  line-height:1.6;
+  overflow-x:hidden;
+  min-height:100vh;
+}
+
+/* ══ STARS ══ */
+#starfield{position:fixed;inset:0;z-index:0;pointer-events:none}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d) ease-in-out infinite alternate;opacity:0}
+@keyframes twinkle{to{opacity:var(--o)}}
+
+/* ══ PETALS ══ */
+.petal{
+  position:fixed;top:-20px;pointer-events:none;z-index:0;
+  width:10px;height:10px;
+  background:radial-gradient(circle,#fbcfe8 30%,#ec4899 100%);
+  border-radius:0 50% 0 50%;
+  animation:pfall var(--fd) linear var(--fd2) infinite;
+}
+@keyframes pfall{
+  0%{transform:translateY(0) rotate(0deg) translateX(0);opacity:.75}
+  80%{opacity:.4}
+  100%{transform:translateY(105vh) rotate(600deg) translateX(var(--fx));opacity:0}
+}
+
+/* ══ BG MESH ══ */
+.bg-mesh{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 50% at 10% 20%, rgba(139,92,246,.12) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 90% 80%, rgba(6,182,212,.10) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 30% at 50% 50%, rgba(244,114,182,.06) 0%, transparent 50%);
+}
+
+/* ══ LAYOUT ══ */
+#root{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* ══ HEADER ══ */
+header{
+  text-align:center;padding:2.8rem 1rem 1.8rem;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,rgba(139,92,246,.07) 0%,transparent 100%);
+  position:relative;overflow:hidden;
+}
+header::after{
+  content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:300px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent1),var(--accent2),var(--accent3),transparent);
+}
+.header-eyebrow{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  border:1px solid var(--border);border-radius:99px;
+  padding:.25rem 1.1rem;margin-bottom:1rem;
+  font-family:'Orbitron',sans-serif;font-size:.6rem;letter-spacing:.3em;
+  color:var(--accent2);text-transform:uppercase;
+  background:rgba(6,182,212,.06);
+}
+.header-eyebrow .live-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--glow2)}50%{box-shadow:0 0 0 4px transparent}}
+h1{
+  font-family:'Orbitron',sans-serif;font-weight:900;
+  font-size:clamp(2rem,5.5vw,4rem);line-height:1;letter-spacing:.03em;
+  background:linear-gradient(135deg,var(--accent1) 0%,var(--accent2) 50%,var(--accent3) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 40px rgba(139,92,246,.35));
+}
+.header-sub{font-size:.85rem;color:var(--muted);letter-spacing:.12em;margin-top:.5rem}
+.header-meta{
+  display:flex;justify-content:center;gap:1.5rem;margin-top:1.2rem;flex-wrap:wrap;
+}
+.hm-badge{
+  display:flex;align-items:center;gap:.4rem;font-size:.7rem;color:var(--muted);
+  border:1px solid rgba(139,92,246,.15);border-radius:6px;padding:.2rem .7rem;
+  background:rgba(0,0,0,.2);
+}
+.hm-badge span{color:var(--text2)}
+
+/* ══ TAB NAV ══ */
+.tab-nav{
+  display:flex;gap:0;border-bottom:1px solid var(--border);
+  justify-content: CENTER;
+  align-items: CENTER;
+  background:var(--bg2);padding:0 1.5rem;position:sticky;top:0;z-index:100;
+  overflow-x:auto;
+}
+.tab-btn{
+  padding:.85rem 1.4rem;font-size:.75rem;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);background:none;border:none;
+  border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;
+  transition:all .2s;font-family:'Inter',sans-serif;
+  display:flex;align-items:center;gap:.45rem;
+}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent1);border-bottom-color:var(--accent1)}
+.tab-icon{font-size:1rem}
+
+/* ══ TAB PANELS ══ */
+.tab-panel{display:none;animation:fadeIn .25s ease}
+.tab-panel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ══ MAIN GRID ══ */
+.viz-grid{
+  display:grid;
+  grid-template-columns:1fr 360px;
+  grid-template-rows:auto auto;
+  gap:1.2rem;
+  padding:1.4rem 1.5rem 2rem;
+  max-width:1440px;margin:0 auto;width:100%;
+}
+
+/* ══ CARD ══ */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:1rem;
+  backdrop-filter:blur(20px);
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(135deg,rgba(139,92,246,.04) 0%,transparent 55%);
+}
+/* animated border shimmer */
+.card::after{
+  content:'';position:absolute;inset:-1px;border-radius:1rem;z-index:-1;
+  background:linear-gradient(135deg,rgba(139,92,246,.0),rgba(6,182,212,.0));
+  transition:background .3s;
+}
+.card:hover::after{
+  background:linear-gradient(135deg,rgba(139,92,246,.25),rgba(6,182,212,.15));
+}
+/* corner brackets */
+.cc{position:absolute;width:16px;height:16px;border-color:var(--accent1);border-style:solid;opacity:.6}
+.cc.tl{top:7px;left:7px;border-width:2px 0 0 2px;border-radius:3px 0 0 0}
+.cc.tr{top:7px;right:7px;border-width:2px 2px 0 0;border-radius:0 3px 0 0}
+.cc.bl{bottom:7px;left:7px;border-width:0 0 2px 2px;border-radius:0 0 0 3px}
+.cc.br{bottom:7px;right:7px;border-width:0 2px 2px 0;border-radius:0 0 3px 0}
+
+.card-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.85rem 1.3rem .65rem;border-bottom:1px solid var(--border);
+}
+.card-title-text{
+  font-family:'Orbitron',sans-serif;font-size:.6rem;letter-spacing:.28em;
+  text-transform:uppercase;color:var(--accent1);
+  display:flex;align-items:center;gap:.45rem;
+}
+.ctdot{width:5px;height:5px;border-radius:50%;background:var(--accent1);box-shadow:0 0 6px var(--glow1);animation:pulse 2.5s ease-in-out infinite}
+.card-hint{font-size:.65rem;color:var(--muted);letter-spacing:.05em}
+
+/* ══ CANVAS CARD ══ */
+#canvas-card{
+  grid-column:1;
+  grid-row:1/3;
+ height:auto;
+}
+.canvas-wrap{padding:.9rem .9rem .4rem}
+canvas{
+  width:100%;display:block;border-radius:.6rem;
+  cursor:crosshair;background:#05051a;
+  transition:box-shadow .3s;
+}
+canvas:hover{box-shadow:0 0 30px rgba(139,92,246,.15)}
+.canvas-footer{
+  display:flex;align-items:center;justify-content:center;gap:.5rem;
+  padding:.5rem 1rem .8rem;font-size:.68rem;color:var(--muted);
+}
+.canvas-footer .key{
+  display:inline-flex;align-items:center;gap:.25rem;
+  border:1px solid rgba(139,92,246,.2);border-radius:4px;padding:.1rem .5rem;
+  font-size:.65rem;background:rgba(0,0,0,.3);color:var(--text2);
+}
+
+/* ══ CONTROLS CARD ══ */
+#ctrl-card{grid-column:2;grid-row:1}
+.ctrl-body{padding:1rem 1.2rem;display:flex;flex-direction:column;gap:1.1rem}
+
+.field-label{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:.35rem;
+}
+.field-label .lbl{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.field-label .lbl-hint{font-size:.62rem;color:rgba(109,95,160,.6)}
+
+input[type=text]{
+  width:100%;background:rgba(0,0,0,.5);
+  border:1px solid var(--border);border-radius:.55rem;
+  color:var(--accent2);font-family:'JetBrains Mono',monospace;font-size:.95rem;
+  padding:.55rem .85rem;outline:none;transition:all .2s;
+}
+input[type=text]:focus{border-color:var(--accent1);box-shadow:0 0 0 3px rgba(139,92,246,.15),0 0 16px rgba(139,92,246,.2)}
+.fn-error{color:#f87171;font-size:.7rem;margin-top:.3rem;display:none;padding:.3rem .6rem;border-radius:.4rem;background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.2)}
+
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{
+  padding:.28rem .7rem;border-radius:99px;font-size:.7rem;
+  font-family:'JetBrains Mono',monospace;
+  border:1px solid rgba(139,92,246,.25);color:var(--muted);background:rgba(0,0,0,.25);
+  cursor:pointer;transition:all .15s;
+}
+.chip:hover,.chip.chip-active{
+  border-color:var(--accent1);color:var(--accent1);
+  background:rgba(139,92,246,.1);box-shadow:0 0 8px rgba(139,92,246,.15);
+}
+
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:5px;border-radius:99px;outline:none;cursor:pointer;
+  background:linear-gradient(90deg,var(--accent1) var(--pct,30%),rgba(139,92,246,.15) var(--pct,30%));
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--accent1);box-shadow:0 0 10px var(--glow1);cursor:pointer;
+  border:2px solid rgba(255,255,255,.2);
+}
+.range-labels{display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted);margin-top:.3rem}
+
+/* Toggles */
+.tog-group{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+.tog{
+  padding:.5rem .5rem;border-radius:.55rem;border:1px solid var(--border);
+  background:rgba(0,0,0,.3);color:var(--muted);
+  font-family:'Inter',sans-serif;font-size:.72rem;font-weight:500;
+  cursor:pointer;transition:all .2s;text-align:center;line-height:1.3;
+}
+.tog .tog-icon{display:block;font-size:.9rem;margin-bottom:.15rem}
+.tog.on-purple{border-color:var(--accent1);background:rgba(139,92,246,.12);color:var(--accent1);box-shadow:0 0 12px rgba(139,92,246,.15)}
+.tog.on-cyan{border-color:var(--accent2);background:rgba(6,182,212,.10);color:var(--accent2);box-shadow:0 0 12px rgba(6,182,212,.12)}
+.tog.on-amber{border-color:var(--accent4);background:rgba(245,158,11,.10);color:var(--accent4);box-shadow:0 0 12px rgba(245,158,11,.12)}
+.tog.on-muted{border-color:rgba(139,92,246,.4);background:rgba(139,92,246,.06);color:var(--text2)}
+
+/* ══ ANALYSIS CARD ══ */
+#info-card{grid-column:2;grid-row:2}
+.info-body{padding:.9rem 1.1rem;display:flex;flex-direction:column;gap:.7rem}
+
+.stat-grid{display:flex;flex-direction:column;gap:.45rem}
+.stat-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:.5rem .7rem;border-radius:.5rem;
+  background:rgba(0,0,0,.28);border:1px solid rgba(139,92,246,.1);
+  transition:border-color .2s;
+}
+.stat-row:hover{border-color:rgba(139,92,246,.25)}
+.stat-lbl{font-size:.68rem;color:var(--muted);letter-spacing:.08em;font-weight:500}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--accent2)}
+.stat-val.up{color:var(--green)}
+.stat-val.dn{color:var(--red)}
+.stat-val.cr{color:var(--accent1)}
+
+.behavior-panel{
+  padding:.65rem .8rem;border-radius:.55rem;font-size:.8rem;line-height:1.55;
+  border-left:3px solid var(--accent3);background:rgba(244,114,182,.06);
+  transition:all .3s;
+}
+
+.legend{display:flex;flex-direction:column;gap:.35rem}
+.leg-row{display:flex;align-items:center;gap:.6rem;font-size:.76rem}
+.leg-line{width:22px;height:3px;border-radius:99px;flex-shrink:0}
+.leg-dash{width:22px;height:0;border-top:2px dashed var(--accent4);flex-shrink:0}
+
+/* divider */
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:.2rem 0}
+
+/* ══ CONCEPTS SECTION ══ */
+.concepts-wrap{padding:1.5rem 1.5rem 2.5rem;max-width:1440px;margin:0 auto;width:100%}
+.section-head{
+  display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;
+}
+.section-head h2{
+  font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;
+  letter-spacing:.15em;color:var(--text2);text-transform:uppercase;
+}
+.section-head .sh-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+
+.concepts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.concept-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:1rem;
+  padding:1.3rem 1.3rem 1.4rem;position:relative;overflow:hidden;
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+.concept-card:hover{transform:translateY(-3px);border-color:rgba(139,92,246,.45);box-shadow:0 8px 30px rgba(139,92,246,.1)}
+.concept-card::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(135deg,rgba(139,92,246,.04) 0%,transparent 60%);
+}
+.concept-icon{font-size:1.8rem;margin-bottom:.8rem;display:block}
+.concept-tag{
+  display:inline-block;font-size:.58rem;letter-spacing:.2em;font-weight:700;
+  text-transform:uppercase;border-radius:99px;padding:.2rem .65rem;
+  margin-bottom:.6rem;font-family:'Orbitron',sans-serif;
+}
+.tag-purple{background:rgba(139,92,246,.15);color:var(--accent1);border:1px solid rgba(139,92,246,.3)}
+.tag-cyan{background:rgba(6,182,212,.12);color:var(--accent2);border:1px solid rgba(6,182,212,.25)}
+.tag-pink{background:rgba(244,114,182,.12);color:var(--accent3);border:1px solid rgba(244,114,182,.25)}
+.tag-amber{background:rgba(245,158,11,.12);color:var(--accent4);border:1px solid rgba(245,158,11,.25)}
+.tag-green{background:rgba(74,222,128,.1);color:var(--green);border:1px solid rgba(74,222,128,.25)}
+
+.concept-card h3{font-size:.95rem;font-weight:600;color:var(--text);margin-bottom:.5rem;line-height:1.3}
+.concept-card p{font-size:.8rem;color:var(--muted);line-height:1.65;margin-bottom:.6rem}
+.concept-card .formula{
+  font-family:'JetBrains Mono',monospace;font-size:.78rem;
+  background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:.4rem;
+  padding:.4rem .7rem;color:var(--accent2);display:block;margin-top:.5rem;line-height:1.5;
+}
+.concept-card ul{padding-left:1.1rem;margin-top:.4rem}
+.concept-card ul li{font-size:.78rem;color:var(--muted);line-height:1.7;margin-bottom:.1rem}
+.concept-card ul li strong{color:var(--text)}
+
+/* ══ RUBRIC SECTION ══ */
+.rubric-wrap{padding:0 1.5rem 2.5rem;max-width:1440px;margin:0 auto;width:100%}
+.rubric-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}
+.rubric-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:1rem;
+  padding:1.2rem 1.2rem;text-align:center;
+  transition:transform .2s,box-shadow .2s;
+}
+.rubric-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(139,92,246,.1)}
+.rubric-pct{
+  font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;
+  background:linear-gradient(135deg,var(--accent1),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  line-height:1;margin-bottom:.5rem;
+}
+.rubric-label{font-size:.78rem;font-weight:600;color:var(--text);margin-bottom:.3rem}
+.rubric-desc{font-size:.7rem;color:var(--muted);line-height:1.55}
+.rubric-bar{height:4px;border-radius:99px;margin-top:.8rem;background:rgba(139,92,246,.1)}
+.rubric-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent1),var(--accent2))}
+
+/* ══ FOOTER ══ */
+footer{
+  text-align:center;padding:1.4rem 1rem;
+  border-top:1px solid var(--border);font-size:.7rem;color:var(--muted);
+  letter-spacing:.15em;background:rgba(0,0,0,.3);
+}
+footer span{color:var(--accent1)}
+
+/* ══ RESPONSIVE ══ */
+@media(max-width:900px){
+  .viz-grid{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+  #canvas-card{grid-column:1;grid-row:1}
+  #ctrl-card{grid-column:1;grid-row:2}
+  #info-card{grid-column:1;grid-row:3}
+}
+@media(max-width:600px){
+  .concepts-grid{grid-template-columns:1fr}
+  .rubric-grid{grid-template-columns:1fr 1fr}
+  h1{font-size:1.8rem}
+}
+
+/* scanline */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent 3px,rgba(0,0,0,.03) 3px,rgba(0,0,0,.03) 4px);
+}
+/* scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:rgba(139,92,246,.4);border-radius:99px}
+</style>
+</head>
+<body>
+
+<!-- Background layers -->
+<div id="starfield"></div>
+<div id="petals-layer"></div>
+<div class="bg-mesh"></div>
+
+<div id="root">
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="header-eyebrow"><span class="live-dot"></span>MATH2A · Calculus · Course Final Output</div>
+  <h1>Derivative Visualizer</h1>
+  <p class="header-sub">Explore derivatives, tangent lines, and function behavior interactively</p>
+  <div class="header-meta">
+    <div class="hm-badge">📐 <span>Calculus-Powered App</span></div>
+    <div class="hm-badge">🎌 <span>Anime Theme</span></div>
+    <div class="hm-badge">📊 <span>JavaScript + HTML/CSS</span></div>
+   
+  </div>
+</header>
+
+<!-- ══ TAB NAVIGATION ══ -->
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('visualizer',this)"><span class="tab-icon">📈</span>Visualizer</button>
+  <button class="tab-btn" onclick="switchTab('concepts',this)"><span class="tab-icon">📖</span>Calculus Concepts</button>
+  <button class="tab-btn" onclick="switchTab('rubric',this)"><span class="tab-icon">🏆</span>Rubric & Scoring</button>
+</nav>
+
+<!-- ════════════════════════════════════════════
+     TAB 1 · VISUALIZER
+════════════════════════════════════════════ -->
+<div class="tab-panel active" id="tab-visualizer">
+<div class="viz-grid">
+
+  <!-- GRAPH CANVAS -->
+  <div class="card" id="canvas-card">
+    <div class="cc tl"></div><div class="cc tr"></div><div class="cc bl"></div><div class="cc br"></div>
+    <div class="card-head">
+      <div class="card-title-text"><span class="ctdot"></span>Live Graph Viewport</div>
+      <div class="card-hint">Move your mouse over the graph to explore</div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="graph" height="520"></canvas>
+    </div>
+    <div class="canvas-footer">
+      <span class="key">🖱 Hover</span> to move tangent line &nbsp;·&nbsp;
+      <span class="key">📱 Touch</span> on mobile &nbsp;·&nbsp;
+      <span class="key">🔘 Toggle</span> curves in controls panel
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="card" id="ctrl-card">
+    <div class="cc tl"></div><div class="cc tr"></div><div class="cc bl"></div><div class="cc br"></div>
+    <div class="card-head">
+      <div class="card-title-text"><span class="ctdot"></span>Controls</div>
+      <div class="card-hint">Customize your function</div>
+    </div>
+    <div class="ctrl-body">
+
+      <!-- Function input -->
+      <div>
+        <div class="field-label">
+          <span class="lbl">Enter a Function f(x)</span>
+          <span class="lbl-hint">Use x as variable</span>
+        </div>
+        <input type="text" id="fnInput" value="x^3 - 3*x" placeholder="e.g. sin(x), x^2 + 1, cos(x)*x"/>
+        <div id="fnError" class="fn-error">⚠ Invalid expression — check your syntax (e.g. use * for multiply, ^ for power)</div>
+        <div style="font-size:.65rem;color:var(--muted);margin-top:.4rem;line-height:1.6">
+          <b style="color:var(--text2)">Supported:</b> +&nbsp;−&nbsp;*&nbsp;/&nbsp;^&nbsp;sin&nbsp;cos&nbsp;tan&nbsp;sqrt&nbsp;abs&nbsp;exp&nbsp;log&nbsp;pi&nbsp;e
+        </div>
+      </div>
+
+      <!-- Presets -->
+      <div>
+        <div class="field-label"><span class="lbl">Quick Preset Functions</span></div>
+        <div class="chips">
+          <button class="chip chip-active" onclick="setFn('x^3 - 3*x',this)">x³ − 3x</button>
+          <button class="chip" onclick="setFn('sin(x)',this)">sin(x)</button>
+          <button class="chip" onclick="setFn('cos(x)',this)">cos(x)</button>
+          <button class="chip" onclick="setFn('x^2',this)">x²</button>
+          <button class="chip" onclick="setFn('x^2 - 4',this)">x² − 4</button>
+          <button class="chip" onclick="setFn('exp(-x^2)*3',this)">e^(−x²)</button>
+          <button class="chip" onclick="setFn('tan(x)',this)">tan(x)</button>
+          <button class="chip" onclick="setFn('log(abs(x)+1)',this)">ln|x|+1</button>
+          <button class="chip" onclick="setFn('sqrt(abs(x))',this)">√|x|</button>
+          <button class="chip" onclick="setFn('x^4 - 4*x^2 + x',this)">x⁴−4x²+x</button>
+        </div>
+      </div>
+
+      <!-- X Range slider -->
+      <div>
+        <div class="field-label">
+          <span class="lbl">View Range (X-Axis)</span>
+          <span class="lbl-hint" id="xRangeVal">−6 to +6</span>
+        </div>
+        <input type="range" id="xRange" min="2" max="20" value="6" step="0.5" oninput="updateRange(this)"/>
+        <div class="range-labels"><span>Zoomed In</span><span>Zoomed Out</span></div>
+      </div>
+
+      <!-- Display toggles -->
+      <div>
+        <div class="field-label"><span class="lbl">Show / Hide Curves</span><span class="lbl-hint">Click to toggle</span></div>
+        <div class="tog-group">
+          <button class="tog on-purple" id="togF" onclick="toggleLayer('showF','togF','on-purple')">
+            <span class="tog-icon">📈</span>
+            Function f(x)<br><small style="font-size:.6rem;opacity:.7">The original curve</small>
+          </button>
+          <button class="tog on-cyan" id="togD" onclick="toggleLayer('showD','togD','on-cyan')">
+            <span class="tog-icon">📉</span>
+            Derivative f′(x)<br><small style="font-size:.6rem;opacity:.7">Rate of change</small>
+          </button>
+          <button class="tog on-amber" id="togT" onclick="toggleLayer('showT','togT','on-amber')">
+            <span class="tog-icon">📏</span>
+            Tangent Line<br><small style="font-size:.6rem;opacity:.7">Slope at cursor</small>
+          </button>
+          <button class="tog on-muted" id="togG" onclick="toggleLayer('showGrid','togG','on-muted')">
+            <span class="tog-icon">⊞</span>
+            Grid Lines<br><small style="font-size:.6rem;opacity:.7">Reference grid</small>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ANALYSIS PANEL -->
+  <div class="card" id="info-card">
+    <div class="cc tl"></div><div class="cc tr"></div><div class="cc bl"></div><div class="cc br"></div>
+    <div class="card-head">
+      <div class="card-title-text"><span class="ctdot"></span>Live Analysis</div>
+      <div class="card-hint">Hover graph to update</div>
+    </div>
+    <div class="info-body">
+
+      <!-- Stats -->
+      <div class="stat-grid">
+        <div class="stat-row">
+          <span class="stat-lbl">📍 Cursor X Position</span>
+          <span class="stat-val" id="sX">— hover graph —</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl">📈 f(x) Value</span>
+          <span class="stat-val" id="sY">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl">📉 f′(x) Slope</span>
+          <span class="stat-val" id="sD">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl">📏 Tangent Line Equation</span>
+          <span class="stat-val" id="sTan" style="font-size:.72rem">—</span>
+        </div>
+      </div>
+
+      <!-- Behavior indicator -->
+      <div class="behavior-panel" id="behaviorBox">
+        Hover anywhere on the graph to see real-time derivative analysis — including slope value, tangent line equation, and whether the function is increasing or decreasing at that point.
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Legend -->
+      <div>
+        <div style="font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:.55rem;font-weight:600">Legend — What Each Line Means</div>
+        <div class="legend">
+          <div class="leg-row"><div class="leg-line" style="background:var(--accent1)"></div><span style="color:var(--text)">f(x)</span><span style="color:var(--muted)">— The original function you typed</span></div>
+          <div class="leg-row"><div class="leg-line" style="background:var(--accent2)"></div><span style="color:var(--text)">f′(x)</span><span style="color:var(--muted)">— Its derivative (rate of change)</span></div>
+          <div class="leg-row"><div class="leg-dash"></div><span style="color:var(--text)">Tangent</span><span style="color:var(--muted)">— Slope line at your cursor</span></div>
+          <div class="leg-row"><div style="width:10px;height:10px;border-radius:50%;background:var(--green);flex-shrink:0;box-shadow:0 0 8px rgba(74,222,128,.6)"></div><span style="color:var(--text)">Point</span><span style="color:var(--muted)">— Current x position on f(x)</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</div><!-- /tab-visualizer -->
+
+
+<!-- ════════════════════════════════════════════
+     TAB 2 · CALCULUS CONCEPTS
+════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-concepts">
+<div class="concepts-wrap">
+
+  <div class="section-head">
+    <h2>Calculus Concepts Applied</h2>
+    <div class="sh-line"></div>
+    <span style="font-size:.68rem;color:var(--muted);white-space:nowrap">How this app uses Calculus</span>
+  </div>
+
+  <div class="concepts-grid">
+
+    <!-- Concept 1 -->
+    <div class="concept-card">
+      <span class="concept-icon">🔢</span>
+      <span class="concept-tag tag-purple">Core Concept</span>
+      <h3>The Derivative — What is f′(x)?</h3>
+      <p>The <strong style="color:var(--text)">derivative</strong> of a function f(x) measures how fast the function's output changes as x changes. Formally, it is defined as the limit of the average rate of change over a shrinking interval.</p>
+      <p>This app computes the derivative <strong style="color:var(--text)">numerically</strong> using the centered difference formula — a method used in computer science and engineering to approximate derivatives without needing the symbolic formula.</p>
+      <code class="formula">f′(x) ≈ [f(x + h) − f(x − h)] / (2h)
+where h = 0.00001 (very small step)</code>
+      <ul>
+        <li><strong>If f′(x) &gt; 0</strong> → function is <em>increasing</em></li>
+        <li><strong>If f′(x) &lt; 0</strong> → function is <em>decreasing</em></li>
+        <li><strong>If f′(x) = 0</strong> → possible local max, min, or inflection</li>
+      </ul>
+    </div>
+
+    <!-- Concept 2 -->
+    <div class="concept-card">
+      <span class="concept-icon">📏</span>
+      <span class="concept-tag tag-cyan">Tangent Lines</span>
+      <h3>Slope and the Tangent Line</h3>
+      <p>The <strong style="color:var(--text)">tangent line</strong> at a point x₀ on the curve touches the curve at exactly that one point and has the same slope as the curve there. The slope of the tangent line <em>equals</em> the value of the derivative f′(x₀).</p>
+      <p>This is one of the most important geometric interpretations of the derivative in calculus — it connects algebra (the derivative value) to geometry (the line's angle).</p>
+      <code class="formula">Tangent Line Equation:
+y = f′(x₀) · (x − x₀) + f(x₀)
+
+where:
+  f′(x₀) = slope at point x₀
+  f(x₀)  = y-value of the function</code>
+      <p style="margin-top:.5rem">The amber dashed line on the graph is this tangent line, updated in real time as you move your mouse.</p>
+    </div>
+
+    <!-- Concept 3 -->
+    <div class="concept-card">
+      <span class="concept-icon">↗</span>
+      <span class="concept-tag tag-green">Behavior Analysis</span>
+      <h3>Increasing & Decreasing Intervals</h3>
+      <p>Calculus lets us determine <strong style="color:var(--text)">exactly where a function rises or falls</strong> without guessing — by examining the sign of the derivative.</p>
+      <ul>
+        <li><strong>Increasing interval:</strong> f′(x) &gt; 0 for all x in that interval</li>
+        <li><strong>Decreasing interval:</strong> f′(x) &lt; 0 for all x in that interval</li>
+        <li><strong>Constant:</strong> f′(x) = 0 throughout</li>
+      </ul>
+      <p style="margin-top:.5rem">Example: for f(x) = x³ − 3x, the derivative is f′(x) = 3x² − 3. Setting f′(x) = 0 gives x = ±1. So the function increases on (−∞, −1) and (1, ∞), and decreases on (−1, 1).</p>
+      <code class="formula">Test: If f′(2) = 3(4) − 3 = 9 &gt; 0 → increasing ✓</code>
+    </div>
+
+    <!-- Concept 4 -->
+    <div class="concept-card">
+      <span class="concept-icon">🎯</span>
+      <span class="concept-tag tag-pink">Critical Points</span>
+      <h3>Critical Points & Extrema</h3>
+      <p>A <strong style="color:var(--text)">critical point</strong> occurs where f′(x) = 0 or f′(x) is undefined. These are candidates for <em>local maxima</em> (peaks) and <em>local minima</em> (valleys) — the highest and lowest values near that point.</p>
+      <ul>
+        <li><strong>Local Maximum:</strong> f′ changes from + to − at that point</li>
+        <li><strong>Local Minimum:</strong> f′ changes from − to + at that point</li>
+        <li><strong>Inflection Point:</strong> f′ = 0 but sign doesn't change</li>
+      </ul>
+      <code class="formula">First Derivative Test:
+  f′(x) changes + → −  at x₀  →  Local Max
+  f′(x) changes − → +  at x₀  →  Local Min
+  f′(x) doesn't change sign    →  Inflection</code>
+      <p style="margin-top:.5rem">When the live analysis shows <em>"Critical Point"</em>, you are hovering near one of these special locations.</p>
+    </div>
+
+    <!-- Concept 5 -->
+    <div class="concept-card">
+      <span class="concept-icon">⚡</span>
+      <span class="concept-tag tag-amber">Rate of Change</span>
+      <h3>Rate of Change — Real-Life Meaning</h3>
+      <p>The derivative is not just a math symbol — it describes <strong style="color:var(--text)">how quickly something changes</strong> in the real world. Every field uses this idea:</p>
+      <ul>
+        <li><strong>Physics:</strong> Velocity = dx/dt (rate of position change)</li>
+        <li><strong>Economics:</strong> Marginal cost = dC/dq (cost per extra unit)</li>
+        <li><strong>Biology:</strong> Population growth rate = dP/dt</li>
+        <li><strong>Engineering:</strong> Current = dQ/dt (rate of charge flow)</li>
+        <li><strong>CS:</strong> Algorithm complexity — how runtime grows with input</li>
+      </ul>
+      <code class="formula">General form: rate = dY/dX
+  = "how much Y changes per unit of X"</code>
+    </div>
+
+    <!-- Concept 6 -->
+    <div class="concept-card">
+      <span class="concept-icon">💻</span>
+      <span class="concept-tag tag-purple">In This App</span>
+      <h3>How This App Applies Calculus</h3>
+      <p>This Derivative Visualizer demonstrates all of the above concepts in a live, interactive environment:</p>
+      <ul>
+        <li><strong>Numerical Differentiation</strong> — computes f′(x) at each pixel using the centered difference method</li>
+        <li><strong>Tangent Line Construction</strong> — draws the point-slope form tangent line in real time</li>
+        <li><strong>Sign Analysis</strong> — automatically detects whether the function is increasing, decreasing, or at a critical point</li>
+        <li><strong>Curve Plotting</strong> — renders both f(x) and f′(x) simultaneously so you can visually compare them</li>
+        <li><strong>User Interaction</strong> — the x-position under your cursor is treated as the point of tangency</li>
+      </ul>
+      <code class="formula">Tech stack: HTML5 Canvas + JavaScript + math.js
+Method: Centered finite difference approximation
+Rendering: Pixel-by-pixel curve tracing</code>
+    </div>
+
+  </div>
+</div>
+</div><!-- /tab-concepts -->
+
+
+<!-- ════════════════════════════════════════════
+     TAB 3 · RUBRIC
+════════════════════════════════════════════ -->
+<div class="tab-panel" id="tab-rubric">
+<div class="rubric-wrap">
+
+  <div class="section-head">
+    <h2>Evaluation Rubric</h2>
+    <div class="sh-line"></div>
+    <span style="font-size:.68rem;color:var(--muted);white-space:nowrap">MATH2A Course Final Output Scoring</span>
+  </div>
+
+  <div class="rubric-grid">
+    <div class="rubric-card">
+      <div class="rubric-pct">35%</div>
+      <div class="rubric-label">Accuracy of Calculus Concepts</div>
+      <div class="rubric-desc">Demonstrates correct application of derivatives, tangent lines, increasing/decreasing intervals, and critical point analysis using the numerically computed f′(x).</div>
+      <div class="rubric-bar"><div class="rubric-fill" style="width:35%"></div></div>
+    </div>
+    <div class="rubric-card">
+      <div class="rubric-pct">30%</div>
+      <div class="rubric-label">Functionality of the Application</div>
+      <div class="rubric-desc">All features work correctly — function input, live graph rendering, derivative curve, real-time tangent line, and behavioral analysis panel.</div>
+      <div class="rubric-bar"><div class="rubric-fill" style="width:30%"></div></div>
+    </div>
+    <div class="rubric-card">
+      <div class="rubric-pct">15%</div>
+      <div class="rubric-label">Creativity & User Interface</div>
+      <div class="rubric-desc">Anime-themed design with neon glow, sakura petals, star field, animated elements, tabbed navigation, and polished visual hierarchy throughout.</div>
+      <div class="rubric-bar"><div class="rubric-fill" style="width:15%"></div></div>
+    </div>
+    <div class="rubric-card">
+      <div class="rubric-pct">10%</div>
+      <div class="rubric-label">Presentation</div>
+      <div class="rubric-desc">Clear tabs, descriptive labels on every control, live analysis panel, legend, and an intuitive layout that guides the user naturally through the app.</div>
+      <div class="rubric-bar"><div class="rubric-fill" style="width:10%"></div></div>
+    </div>
+    <div class="rubric-card">
+      <div class="rubric-pct">10%</div>
+      <div class="rubric-label">Documentation</div>
+      <div class="rubric-desc">The "Calculus Concepts" tab serves as in-app documentation — explaining every calculus idea used, with formulas, real-life examples, and technical implementation details.</div>
+      <div class="rubric-bar"><div class="rubric-fill" style="width:10%"></div></div>
+    </div>
+  </div>
+
+  <div style="margin-top:2rem;padding:1.3rem 1.5rem;background:var(--panel);border:1px solid var(--border);border-radius:1rem;max-width:700px">
+    <div style="font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.25em;color:var(--accent1);text-transform:uppercase;margin-bottom:.8rem">📋 Project Info</div>
+    <div style="display:flex;flex-direction:column;gap:.5rem;font-size:.8rem;color:var(--muted)">
+      <div><span style="color:var(--text2);font-weight:600">Course:</span> MATH2A — Calculus</div>
+      <div><span style="color:var(--text2);font-weight:600">Activity:</span> Final Group Activity — Calculus-Powered Application / Website</div>
+      <div><span style="color:var(--text2);font-weight:600">Chosen Project:</span> Derivative Visualizer (Option 1)</div>
+      <div><span style="color:var(--text2);font-weight:600">Platform:</span> Web-based — JavaScript + HTML5 Canvas + CSS</div>
+      <div><span style="color:var(--text2);font-weight:600">Deadline:</span> June 6, 2025 (via email)</div>
+      <div><span style="color:var(--text2);font-weight:600">Calculus Concepts:</span> Derivatives, Tangent Lines, Rate of Change, Increasing/Decreasing Intervals, Critical Points</div>
+    </div>
+  </div>
+
+</div>
+</div><!-- /tab-rubric -->
+
+<footer>
+  MATH2A · Calculus Final Output &nbsp;·&nbsp; <span>Derivative Visualizer</span> &nbsp;·&nbsp; JavaScript + HTML5 Canvas &nbsp;·&nbsp; 2026
+  
+</footer>
+</div><!-- /root -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.1/math.min.js"></script>
+<script>
+/* ══ STARS ══ */
+(function(){
+  const c=document.getElementById('starfield');
+  for(let i=0;i<180;i++){
+    const s=document.createElement('div');s.className='star';
+    const sz=(Math.random()*2.2+.4).toFixed(1);
+    s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;`+
+      `--d:${(Math.random()*5+2).toFixed(1)}s;--o:${(Math.random()*.85+.15).toFixed(2)};`+
+      `animation-delay:${(Math.random()*6).toFixed(1)}s`;
+    c.appendChild(s);
+  }
+})();
+
+/* ══ PETALS ══ */
+(function(){
+  const p=document.getElementById('petals-layer');
+  for(let i=0;i<20;i++){
+    const el=document.createElement('div');el.className='petal';
+    el.style.cssText=`left:${Math.random()*100}%;`+
+      `--fd:${(Math.random()*9+7).toFixed(1)}s;`+
+      `--fd2:${(Math.random()*12).toFixed(1)}s;`+
+      `--fx:${(Math.random()*200-100).toFixed(0)}px`;
+    p.appendChild(el);
+  }
+})();
+
+/* ══ TAB SWITCHING ══ */
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='visualizer'){setTimeout(()=>{resize();draw();},50);}
+}
+
+/* ══ CANVAS STATE ══ */
+const canvas=document.getElementById('graph');
+const ctx=canvas.getContext('2d');
+let W,H,xRange=6,mouseX=null;
+let showF=true,showD=true,showT=true,showGrid=true;
+let compiled=null;
+const h=1e-5;
+
+/* ══ COORD HELPERS ══ */
+function toCanvasX(x){return(x+xRange)/(2*xRange)*W}
+function toCanvasY(y){return H/2-y*(H/(2*xRange))}
+function fromCanvasX(cx){return(cx/W)*2*xRange-xRange}
+
+/* ══ EVAL ══ */
+function evalF(x){try{return compiled?compiled.evaluate({x}):NaN}catch{return NaN}}
+function deriv(x){return(evalF(x+h)-evalF(x-h))/(2*h)}
+
+/* ══ COMPILE ══ */
+function compile(expr){
+  try{
+    compiled=math.compile(expr);
+    compiled.evaluate({x:1});
+    document.getElementById('fnError').style.display='none';
+    return true;
+  }catch{
+    compiled=null;
+    document.getElementById('fnError').style.display='block';
+    return false;
+  }
+}
+
+/* ══ RESIZE ══ */
+function resize(){
+  const wrap=document.querySelector('.canvas-wrap');
+  if(!wrap)return;
+  W=wrap.clientWidth-18;
+  H=Math.min(Math.round(W*.58),540);
+  canvas.width=W;canvas.height=H;
+}
+
+/* ══ DRAW ══ */
+const COL={f:'#8b5cf6',d:'#06b6d4',tan:'#f59e0b',dot:'#4ade80',axis:'rgba(139,92,246,.5)',grid:'rgba(139,92,246,.07)'};
+
+function draw(){
+  if(!W||!H)return;
+  ctx.clearRect(0,0,W,H);
+
+  /* background */
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#05051a');bg.addColorStop(1,'#040410');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  const step=xRange<=4?1:xRange<=8?2:5;
+  const ax=toCanvasX(0),ay=toCanvasY(0);
+
+  /* grid */
+  if(showGrid){
+    for(let gx=Math.ceil(-xRange/step)*step;gx<=xRange;gx+=step){
+      const cx=toCanvasX(gx);
+      ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,H);
+      ctx.strokeStyle=COL.grid;ctx.lineWidth=1;ctx.stroke();
+    }
+    for(let gy=-xRange;gy<=xRange;gy+=step){
+      const cy=toCanvasY(gy);
+      ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(W,cy);
+      ctx.strokeStyle=COL.grid;ctx.lineWidth=1;ctx.stroke();
+    }
+  }
+
+  /* axes */
+  ctx.beginPath();ctx.moveTo(0,ay);ctx.lineTo(W,ay);
+  ctx.strokeStyle=COL.axis;ctx.lineWidth=1.8;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ax,0);ctx.lineTo(ax,H);
+  ctx.strokeStyle=COL.axis;ctx.lineWidth=1.8;ctx.stroke();
+
+  /* axis arrows */
+  function arrow(x,y,dir){
+    ctx.beginPath();
+    if(dir==='r'){ctx.moveTo(x,y);ctx.lineTo(x-8,y-4);ctx.lineTo(x-8,y+4)}
+    else{ctx.moveTo(x,y);ctx.lineTo(x-4,y+8);ctx.lineTo(x+4,y+8)}
+    ctx.closePath();ctx.fillStyle=COL.axis;ctx.fill();
+  }
+  arrow(W-2,ay,'r');arrow(ax,2,'u');
+
+  /* axis labels */
+  ctx.fillStyle='rgba(139,92,246,.6)';
+  ctx.font=`${Math.max(9,W/70)}px Orbitron`;ctx.textAlign='center';
+  for(let i=-xRange;i<=xRange;i+=step){
+    if(i===0)continue;
+    ctx.fillText(i,toCanvasX(i),ay+14);
+    ctx.fillText(i,ax-14,toCanvasY(i)+4);
+  }
+  ctx.fillText('x',W-10,ay-8);ctx.fillText('y',ax+10,12);
+
+  /* derivative curve */
+  if(showD&&compiled){
+    ctx.beginPath();let first=true;
+    for(let px=0;px<=W;px+=1.5){
+      const x=fromCanvasX(px),dy=deriv(x);
+      if(!isFinite(dy)||Math.abs(dy)>120){first=true;continue}
+      const cy=toCanvasY(dy);
+      if(first){ctx.moveTo(px,cy);first=false}else ctx.lineTo(px,cy);
+    }
+    ctx.strokeStyle=COL.d;ctx.lineWidth=2;
+    ctx.shadowColor='rgba(6,182,212,.4)';ctx.shadowBlur=10;
+    ctx.stroke();ctx.shadowBlur=0;
+  }
+
+  /* f(x) curve */
+  if(showF&&compiled){
+    ctx.beginPath();let first=true;
+    for(let px=0;px<=W;px+=.8){
+      const x=fromCanvasX(px),fy=evalF(x);
+      if(!isFinite(fy)||Math.abs(fy)>200){first=true;continue}
+      const cy=toCanvasY(fy);
+      if(first){ctx.moveTo(px,cy);first=false}else ctx.lineTo(px,cy);
+    }
+    ctx.strokeStyle=COL.f;ctx.lineWidth=2.8;
+    ctx.shadowColor='rgba(139,92,246,.5)';ctx.shadowBlur=14;
+    ctx.stroke();ctx.shadowBlur=0;
+  }
+
+  /* tangent + dot */
+  if(mouseX!==null&&compiled){
+    const x0=fromCanvasX(mouseX),y0=evalF(x0),m=deriv(x0);
+    const valid=isFinite(y0)&&isFinite(m)&&Math.abs(y0)<200;
+
+    if(showT&&valid){
+      const lx=fromCanvasX(0),rx=fromCanvasX(W);
+      ctx.beginPath();
+      ctx.moveTo(0,toCanvasY(m*(lx-x0)+y0));
+      ctx.lineTo(W,toCanvasY(m*(rx-x0)+y0));
+      ctx.strokeStyle=COL.tan;ctx.lineWidth=1.8;
+      ctx.setLineDash([9,5]);ctx.stroke();ctx.setLineDash([]);
+    }
+
+    /* vertical guide */
+    ctx.beginPath();ctx.moveTo(toCanvasX(x0),0);ctx.lineTo(toCanvasX(x0),H);
+    ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;
+    ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
+
+    /* dot */
+    if(valid){
+      const dx=toCanvasX(x0),dy=toCanvasY(y0);
+      ctx.beginPath();ctx.arc(dx,dy,8,0,Math.PI*2);
+      ctx.fillStyle='rgba(74,222,128,.15)';ctx.fill();
+      ctx.beginPath();ctx.arc(dx,dy,5,0,Math.PI*2);
+      ctx.fillStyle=COL.dot;ctx.shadowColor='rgba(74,222,128,.7)';ctx.shadowBlur=16;ctx.fill();
+      ctx.beginPath();ctx.arc(dx,dy,2,0,Math.PI*2);
+      ctx.fillStyle='#fff';ctx.shadowBlur=0;ctx.fill();
+    }
+
+    updateInfo(x0,y0,m);
+  }
+}
+
+/* ══ INFO PANEL ══ */
+function updateInfo(x0,y0,m){
+  const f=v=>isFinite(v)?v.toFixed(4):'—';
+  document.getElementById('sX').textContent=f(x0);
+  document.getElementById('sY').textContent=f(y0);
+  const dEl=document.getElementById('sD');
+  dEl.textContent=f(m);
+  dEl.className='stat-val '+(m>0.001?'up':m<-0.001?'dn':'cr');
+
+  if(isFinite(m)&&isFinite(y0)){
+    const b=y0-m*x0;
+    document.getElementById('sTan').textContent=
+      `y = ${m.toFixed(3)}·x ${b>=0?'+ ':'− '}${Math.abs(b).toFixed(3)}`;
+  }
+
+  const box=document.getElementById('behaviorBox');
+  if(!isFinite(m)){
+    box.style.borderLeftColor='var(--red)';
+    box.style.background='rgba(248,113,113,.06)';
+    box.innerHTML='<b style="color:var(--red)">⚡ Undefined at this point</b> — The derivative does not exist here. This could be a vertical asymptote, a sharp corner, or a discontinuity in f(x).';
+  } else if(Math.abs(m)<0.015){
+    box.style.borderLeftColor='var(--accent1)';
+    box.style.background='rgba(139,92,246,.07)';
+    box.innerHTML=`<b style="color:var(--accent1)">✦ Critical Point Detected</b> — f′(x) ≈ 0 at x = ${x0.toFixed(3)}<br>
+    This is where the function transitions between increasing and decreasing. It may be a <em>local maximum</em>, <em>local minimum</em>, or <em>inflection point</em>. Check the sign of f′ on both sides to determine which.`;
+  } else if(m>0){
+    box.style.borderLeftColor='var(--green)';
+    box.style.background='rgba(74,222,128,.05)';
+    box.innerHTML=`<b style="color:var(--green)">↗ Increasing</b> — f′(x) = ${m.toFixed(4)} &gt; 0<br>
+    The function is <em>rising</em> at x = ${x0.toFixed(3)}. A positive derivative means the output grows as x increases. The tangent line tilts <em>upward</em> to the right.`;
+  } else {
+    box.style.borderLeftColor='var(--red)';
+    box.style.background='rgba(248,113,113,.05)';
+    box.innerHTML=`<b style="color:var(--red)">↘ Decreasing</b> — f′(x) = ${m.toFixed(4)} &lt; 0<br>
+    The function is <em>falling</em> at x = ${x0.toFixed(3)}. A negative derivative means the output shrinks as x increases. The tangent line tilts <em>downward</em> to the right.`;
+  }
+}
+
+/* ══ EVENTS ══ */
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect();
+  mouseX=(e.clientX-r.left)*(W/r.width);draw();
+});
+canvas.addEventListener('mouseleave',()=>{mouseX=null;draw()});
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  const r=canvas.getBoundingClientRect();
+  mouseX=(e.touches[0].clientX-r.left)*(W/r.width);draw();
+},{passive:false});
+canvas.addEventListener('touchend',()=>{mouseX=null;draw()});
+
+document.getElementById('fnInput').addEventListener('input',e=>{compile(e.target.value);draw()});
+
+function setFn(expr,el){
+  document.getElementById('fnInput').value=expr;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('chip-active'));
+  if(el)el.classList.add('chip-active');
+  compile(expr);draw();
+}
+
+function updateRange(el){
+  xRange=parseFloat(el.value);
+  document.getElementById('xRangeVal').textContent=`−${xRange} to +${xRange}`;
+  const pct=((xRange-2)/(20-2)*100).toFixed(0);
+  el.style.setProperty('--pct',pct+'%');
+  draw();
+}
+
+/* range slider init */
+(function(){
+  const el=document.getElementById('xRange');
+  const pct=((6-2)/(20-2)*100).toFixed(0);
+  el.style.setProperty('--pct',pct+'%');
+  el.addEventListener('input',function(){
+    this.style.setProperty('--pct',((this.value-2)/(20-2)*100).toFixed(0)+'%');
+  });
+})();
+
+function toggleLayer(key,id,cls){
+  if(key==='showF') showF=!showF;
+  else if(key==='showD') showD=!showD;
+  else if(key==='showT') showT=!showT;
+  else if(key==='showGrid') showGrid=!showGrid;
+  const val=key==='showF'?showF:key==='showD'?showD:key==='showT'?showT:showGrid;
+  const btn=document.getElementById(id);
+  btn.className='tog'+(val?' '+cls:'');
+  draw();
+}
+
+/* ══ INIT ══ */
+window.addEventListener('resize',()=>{resize();draw()});
+resize();
+compile(document.getElementById('fnInput').value);
+draw();
+</script>
+</body>
+</html>
